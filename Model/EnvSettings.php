@@ -35,6 +35,9 @@ class EnvSettings
     /** The settings brama:connect replaces on every run, even when set by hand. */
     public const ALWAYS_REPLACED = ['BRAMA_CLOUD_URL', 'SITE_KEY'];
 
+    /** What sync, ship and brama:config say before brama:connect has written the section. */
+    public const NOT_CONNECTED = 'This shop is not connected to Brama Cloud yet: run bin/magento brama:connect with the site key';
+
     /**
      * The settings as stored, every value as a string.
      *
@@ -97,8 +100,12 @@ class EnvSettings
     public function loader(): \Closure
     {
         return function (): LocalSettings {
+            $settings = $this->section();
+            if (!self::connected($settings)) {
+                throw new \RuntimeException(self::NOT_CONNECTED);
+            }
             try {
-                return LocalSettings::fromSettings($this->section(), self::SOURCE);
+                return LocalSettings::fromSettings($settings, self::SOURCE);
             } catch (\InvalidArgumentException $e) {
                 throw new \RuntimeException(self::SOURCE . " ('" . self::SECTION . "'): {$e->getMessage()}");
             }
@@ -113,7 +120,22 @@ class EnvSettings
      */
     public function set(string $key, string $value): void
     {
-        $this->replace([$key => $value] + $this->section(), array_values(array_unique([...$this->setByHand(), $key])));
+        $settings = [$key => $value] + $this->section();
+        if (!self::connected($settings)) {
+            throw new \InvalidArgumentException(self::NOT_CONNECTED);
+        }
+        $this->replace($settings, array_values(array_unique([...$this->setByHand(), $key])));
+    }
+
+    /**
+     * Whether brama:connect has written the section, or someone set its URL or key by hand: with
+     * neither, the engine's own check would only say that the URL is not https://.
+     *
+     * @param array<string, string> $settings
+     */
+    private static function connected(array $settings): bool
+    {
+        return ($settings['BRAMA_CLOUD_URL'] ?? '') !== '' || ($settings['SITE_KEY'] ?? '') !== '';
     }
 
     /**
