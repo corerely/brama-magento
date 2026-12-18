@@ -181,7 +181,17 @@
     color: #fff;
 }
 
+.brama-status .brama-button--quiet.brama-button--quiet {
+    background: #fff;
+    color: var(--brama-fg);
+    border-color: rgba(0, 0, 0, 0.15);
+}
+
 @media (hover: hover) {
+    .brama-status .brama-button--quiet.brama-button--quiet:hover {
+        background: #f4f4f5;
+    }
+
     .brama-status .brama-button--danger.brama-button--danger:hover {
         background: #fef2f2;
     }
@@ -549,6 +559,65 @@
 
 .brama-footnote {
     padding: 0 20px 18px;
+}
+
+/* Full status: brama:status's JSON, collapsed until asked for. */
+.brama-full__summary {
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.brama-full__summary::-webkit-details-marker {
+    display: none;
+}
+
+.brama-full__summary::before {
+    content: "";
+    align-self: center;
+    width: 7px;
+    height: 7px;
+    margin-right: 2px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 160ms var(--brama-ease-out);
+}
+
+.brama-full[open] > .brama-full__summary::before {
+    transform: rotate(45deg);
+}
+
+.brama-full:not([open]) > .brama-full__summary {
+    border-bottom-color: transparent;
+}
+
+.brama-full__summary:focus-visible {
+    outline: 2px solid #1d4ed8;
+    outline-offset: -2px;
+}
+
+.brama-full__bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px 0;
+}
+
+.brama-status .brama-full__json {
+    margin: 12px 20px 20px;
+    padding: 14px 16px;
+    max-height: 480px;
+    overflow: auto;
+    border: 1px solid var(--brama-line);
+    border-radius: 8px;
+    background: #fafafa;
+    color: var(--brama-text);
+    font-family: var(--brama-mono);
+    font-size: 12.5px;
+    line-height: 1.55;
+    white-space: pre;
+    tab-size: 4;
 }
 
 .brama-sr {

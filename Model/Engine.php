@@ -70,4 +70,17 @@ class Engine
     {
         return Status::collect($this->paths(), $this->settings->loader(), $now, $this->platform->report(...));
     }
+
+    /**
+     * A status as brama:status prints it and the admin page shows it: pretty-printed, or null
+     * when it cannot be encoded.
+     *
+     * @param array<string, mixed> $status from status()
+     */
+    public static function statusJson(array $status): ?string
+    {
+        $json = json_encode($status, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+
+        return $json === false ? null : $json;
+    }
 }

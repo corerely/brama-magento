@@ -26,8 +26,8 @@ class StatusCommand extends BramaCommand
 
     protected function perform(InputInterface $input, OutputInterface $output): int
     {
-        $json = json_encode($this->engine->status(time()), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
-        if ($json === false) {
+        $json = Engine::statusJson($this->engine->status(time()));
+        if ($json === null) {
             return Command::FAILURE;
         }
         $output->writeln($json, OutputInterface::OUTPUT_RAW);

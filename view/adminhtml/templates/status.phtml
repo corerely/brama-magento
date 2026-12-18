@@ -7,6 +7,7 @@
  *
  * @var \Brama\Waf\Block\Adminhtml\Status $block
  * @var \Magento\Framework\Escaper $escaper
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
  */
 
 use Brama\Waf\Block\Adminhtml\Status;
@@ -21,6 +22,8 @@ $bundle = $block->bundle();
 $check = $block->selfCheck();
 $problems = $block->problems();
 $events = $block->events();
+// The full status carries error text, paths and the admin path: only for those trusted with the kill switch.
+$statusJson = $block->canUseKillSwitch() ? $block->statusJson() : null;
 
 /** A <time> in local time, with UTC in its tooltip. */
 $when = static function (int $at, bool $seconds = true) use ($time, $escaper): string {
@@ -253,4 +256,54 @@ $heroIcon = match ($health['tone']) {
         </dl>
         <p class="brama-sub brama-footnote"><?= $escaper->escapeHtml(__('The policy is set in Brama Cloud. This page only shows what this shop runs.')) ?></p>
     </section>
+
+    <?php if ($block->canUseKillSwitch()): ?>
+    <details class="brama-panel brama-full" data-brama-section="full-status">
+        <summary class="brama-panel__head brama-full__summary">
+            <h3 class="brama-panel__title"><?= $escaper->escapeHtml(__('Full status')) ?></h3>
+            <span class="brama-sub"><?= $escaper->escapeHtml(__('What bin/magento brama:status prints, for support.')) ?></span>
+        </summary>
+        <?php if ($statusJson === null): ?>
+            <p class="brama-empty"><?= $escaper->escapeHtml(__('The status could not be encoded as JSON. Run bin/magento brama:status on the server.')) ?></p>
+        <?php else: ?>
+            <div class="brama-full__bar">
+                <button type="button" class="brama-button brama-button--quiet" id="brama-full-copy"><?= $escaper->escapeHtml(__('Copy')) ?></button>
+                <span class="brama-sub" id="brama-full-copied" role="status" aria-live="polite"></span>
+            </div>
+            <pre class="brama-full__json" id="brama-full-json" data-brama="full-status" tabindex="0"><?= $escaper->escapeHtml($statusJson) ?></pre>
+            <?= /* @noEscape */ $secureRenderer->renderTag('script', [], <<<JS
+(function () {
+    var button = document.getElementById('brama-full-copy');
+    var json = document.getElementById('brama-full-json');
+    var said = document.getElementById('brama-full-copied');
+    if (!button || !json || !said) { return; }
+    var copied = '{$escaper->escapeJs(__('Copied'))}';
+    var select = '{$escaper->escapeJs(__('Selected: press Ctrl+C to copy'))}';
+    function selectAll() {
+        var range = document.createRange();
+        range.selectNodeContents(json);
+        var selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+    }
+    function fallback() {
+        selectAll();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        said.textContent = ok ? copied : select;
+    }
+    button.addEventListener('click', function () {
+        said.textContent = '';
+        // The clipboard API needs HTTPS; an admin over plain HTTP falls back to a selection.
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(json.textContent).then(function () { said.textContent = copied; }, fallback);
+        } else {
+            fallback();
+        }
+    });
+})();
+JS, false) ?>
+        <?php endif; ?>
+    </details>
+    <?php endif; ?>
 </div>

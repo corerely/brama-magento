@@ -14,9 +14,9 @@ use Magento\Backend\Block\Template\Context;
 
 /**
  * The admin page (H7.5): what brama:status reports, read from the data directory, when cron runs
- * sync and ship next, the last events, and the kill switch for a user allowed
- * Brama_Waf::kill_switch. Times are in the shop's timezone. It sets no policy: policy is set only
- * in Brama Cloud.
+ * sync and ship next, the last events, and, for a user allowed Brama_Waf::kill_switch, the kill
+ * switch and the full status as JSON. Times are in the shop's timezone. It sets no policy:
+ * policy is set only in Brama Cloud.
  */
 class Status extends Template
 {
@@ -289,6 +289,15 @@ class Status extends Template
                 ? (string) __('Present: the engine lets every request through')
                 : (string) __('Absent. Creating it turns the engine off, even when the admin is down'), $this->killSwitchIsOn()),
         ];
+    }
+
+    /**
+     * The status as brama:status prints it, from the same snapshot as the rest of the page; null
+     * if it cannot be encoded.
+     */
+    public function statusJson(): ?string
+    {
+        return Engine::statusJson($this->status());
     }
 
     public function agentId(): string
