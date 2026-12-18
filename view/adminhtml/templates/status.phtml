@@ -1,0 +1,256 @@
+<?php
+
+/**
+ * The admin page (H7.5). Every event field is what a client sent, so each is escaped. Times are
+ * in the shop's timezone; a time's tooltip gives it in UTC, as brama:status prints it. The tests
+ * read the fields by data-brama, the events by data-brama-event (MagentoAdminTest).
+ *
+ * @var \Brama\Waf\Block\Adminhtml\Status $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+use Brama\Waf\Block\Adminhtml\Status;
+use Brama\Waf\Model\LocalTime;
+
+$time = $block->time();
+$health = $block->health();
+$connected = $block->isConnected();
+$sync = $block->job('sync');
+$ship = $block->job('ship');
+$bundle = $block->bundle();
+$check = $block->selfCheck();
+$problems = $block->problems();
+$events = $block->events();
+
+/** A <time> in local time, with UTC in its tooltip. */
+$when = static function (int $at, bool $seconds = true) use ($time, $escaper): string {
+    return '<time datetime="' . $escaper->escapeHtmlAttr($time->iso($at)) . '" title="' . $escaper->escapeHtmlAttr(LocalTime::utc($at)) . '">'
+        . $escaper->escapeHtml($time->at($at, $seconds)) . '</time>';
+};
+$icon = static function (string $name): string {
+    $paths = [
+        'shield' => '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+        'eye' => '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
+        'power' => '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',
+        'alert' => '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+        'plug' => '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
+        'clock' => '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    ];
+
+    return '<svg class="brama-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        . ($paths[$name] ?? '') . '</svg>';
+};
+$heroIcon = match ($health['tone']) {
+    'ok' => 'shield',
+    'info' => 'eye',
+    'warn' => 'alert',
+    'danger' => 'power',
+    default => 'plug',
+};
+?>
+<div class="brama-status">
+
+    <section class="brama-hero brama-tone-<?= $escaper->escapeHtmlAttr($health['tone']) ?>" data-brama-health="<?= $escaper->escapeHtmlAttr($health['tone']) ?>">
+        <div class="brama-hero__main">
+            <span class="brama-hero__badge"><?= /* @noEscape */ $icon($heroIcon) ?></span>
+            <div class="brama-hero__body">
+                <h2 class="brama-hero__title" data-brama-title><?= $escaper->escapeHtml($health['title']) ?></h2>
+                <p class="brama-hero__text"><?= $escaper->escapeHtml($health['text']) ?></p>
+                <dl class="brama-inline">
+                    <dt><?= $escaper->escapeHtml(__('Mode')) ?></dt>
+                    <dd data-brama="mode"><?= $escaper->escapeHtml($block->modeLabel()) ?></dd>
+                    <dt><?= $escaper->escapeHtml(__('Connection')) ?></dt>
+                    <dd data-brama="connection"><?= $escaper->escapeHtml($block->connection()) ?></dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="brama-hero__aside">
+            <dl class="brama-inline">
+                <dt><?= $escaper->escapeHtml(__('Kill switch')) ?></dt>
+                <dd data-brama="kill-switch"><?= $escaper->escapeHtml($block->killSwitchIsOn() ? 'On' : 'Off') ?></dd>
+            </dl>
+            <?php if ($block->canUseKillSwitch()): ?>
+                <form method="post" action="<?= $escaper->escapeUrl($block->killSwitchUrl()) ?>" data-brama="kill-switch" class="brama-kill">
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                    <input type="hidden" name="on" value="<?= $block->killSwitchIsOn() ? '0' : '1' ?>">
+                    <button type="submit" class="brama-button <?= $block->killSwitchIsOn() ? 'brama-button--primary' : 'brama-button--danger' ?>"><?= $escaper->escapeHtml($block->killSwitchIsOn()
+                        ? __('Turn the kill switch off')
+                        : __('Turn the kill switch on')) ?></button>
+                    <p class="brama-hint"><?= $escaper->escapeHtml($block->killSwitchIsOn()
+                        ? __('Turning it off makes the engine check requests again.')
+                        : __('For emergencies: lets every request through, unchecked, until it is turned off.')) ?></p>
+                </form>
+            <?php endif; ?>
+        </div>
+    </section>
+
+    <?php if ($problems !== []): ?>
+        <section class="brama-problems" aria-labelledby="brama-problems-title">
+            <h3 id="brama-problems-title" class="brama-problems__title"><?= /* @noEscape */ $icon('alert') ?><?= $escaper->escapeHtml(\count($problems) === 1 ? __('1 problem') : __('%1 problems', \count($problems))) ?></h3>
+            <ul>
+                <?php foreach ($problems as $problem): ?>
+                    <li><?= $escaper->escapeHtml($problem) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    <?php endif; ?>
+
+    <div class="brama-cards">
+        <?php foreach (['sync' => [__('Sync'), __('Gets the policy from Brama Cloud'), $sync], 'ship' => [__('Ship'), __('Sends events and stats to Brama Cloud'), $ship]] as $name => [$title, $about, $job]): ?>
+            <?php $next = $block->next($job); ?>
+            <section class="brama-card" data-brama-job="<?= $escaper->escapeHtmlAttr($name) ?>">
+                <header class="brama-card__head">
+                    <h3 class="brama-card__title"><?= $escaper->escapeHtml($title) ?> <span class="brama-card__about"><?= $escaper->escapeHtml($about) ?></span></h3>
+                    <span class="brama-pill brama-tone-<?= $escaper->escapeHtmlAttr($job['tone']) ?>" data-brama-result="<?= $escaper->escapeHtmlAttr($name) ?>"><?= $escaper->escapeHtml(Status::resultLabel($job['result'])) ?></span>
+                </header>
+                <dl class="brama-card__body">
+                    <dt class="brama-sr"><?= $escaper->escapeHtml(__('Last %1', $name)) ?></dt>
+                    <dd data-brama="last-<?= $escaper->escapeHtmlAttr($name) ?>">
+                        <?php if ($job['last'] === null): ?>
+                            <span class="brama-big">Never</span>
+                        <?php else: ?>
+                            <span class="brama-big"><?= $escaper->escapeHtml($time->relative($job['last'])) ?></span>
+                            <span class="brama-sub"><?= /* @noEscape */ $when($job['last']) ?></span>
+                        <?php endif; ?>
+                    </dd>
+                </dl>
+                <?php if ($job['error'] !== null && $job['result'] === 'failed'): ?>
+                    <p class="brama-error">
+                        <?php if ($job['failing_since'] !== null): ?>
+                            <?= $escaper->escapeHtml(__('Failing since %1:', $time->at($job['failing_since']))) ?>
+                        <?php endif; ?>
+                        <?= $escaper->escapeHtml($job['error']) ?>
+                    </p>
+                <?php endif; ?>
+                <dl class="brama-card__foot">
+                    <dt><?= $escaper->escapeHtml(__('Next')) ?></dt>
+                    <dd data-brama="next-<?= $escaper->escapeHtmlAttr($name) ?>" class="brama-text-<?= $escaper->escapeHtmlAttr($next['tone']) ?>">
+                        <?= $escaper->escapeHtml($next['text']) ?><?php if ($next['at'] !== null): ?> <span class="brama-sub">· <?= /* @noEscape */ $when($next['at'], false) ?></span><?php endif; ?>
+                    </dd>
+                    <?php if ($name === 'ship' && $job['waiting'] > 0): ?>
+                        <dt><?= $escaper->escapeHtml(__('Waiting')) ?></dt>
+                        <dd><?= $escaper->escapeHtml(__('%1 batches to send', $job['waiting'])) ?></dd>
+                    <?php endif; ?>
+                </dl>
+            </section>
+        <?php endforeach; ?>
+
+        <section class="brama-card" data-brama-job="policy">
+            <header class="brama-card__head">
+                <h3 class="brama-card__title"><?= $escaper->escapeHtml(__('Policy')) ?> <span class="brama-card__about"><?= $escaper->escapeHtml(__('Signed bundle in use')) ?></span></h3>
+                <?php if ($bundle['expires_at'] !== null && $bundle['expires_at'] <= $time->now()): ?>
+                    <span class="brama-pill brama-tone-danger"><?= $escaper->escapeHtml(__('Expired')) ?></span>
+                <?php elseif ($bundle['version'] !== null): ?>
+                    <span class="brama-pill brama-tone-ok"><?= $escaper->escapeHtml(__('Valid')) ?></span>
+                <?php endif; ?>
+            </header>
+            <dl class="brama-card__body">
+                <dt class="brama-sr"><?= $escaper->escapeHtml(__('Bundle version')) ?></dt>
+                <dd data-brama="bundle-version"><span class="brama-big"><?= $escaper->escapeHtml($bundle['version'] === null ? 'None' : 'v' . $bundle['version']) ?></span>
+                    <?php if ($bundle['issued_at'] !== null): ?>
+                        <span class="brama-sub"><?= $escaper->escapeHtml(__('Signed')) ?> <?= /* @noEscape */ $when($bundle['issued_at']) ?></span>
+                    <?php endif; ?>
+                </dd>
+            </dl>
+            <dl class="brama-card__foot">
+                <dt><?= $escaper->escapeHtml(__('Expires')) ?></dt>
+                <dd><?php if ($bundle['expires_at'] === null): ?>—<?php else: ?><?= $escaper->escapeHtml($time->relative($bundle['expires_at'])) ?> <span class="brama-sub">· <?= /* @noEscape */ $when($bundle['expires_at'], false) ?></span><?php endif; ?></dd>
+            </dl>
+        </section>
+
+        <section class="brama-card" data-brama-job="self-check">
+            <header class="brama-card__head">
+                <h3 class="brama-card__title"><?= $escaper->escapeHtml(__('Self-check')) ?> <span class="brama-card__about"><?= $escaper->escapeHtml(__('Shop pages still answer')) ?></span></h3>
+                <?php if ($check['result'] !== null): ?>
+                    <span class="brama-pill brama-tone-<?= $check['result'] === 'passed' ? 'ok' : 'danger' ?>"><?= $escaper->escapeHtml(ucfirst($check['result'])) ?></span>
+                <?php endif; ?>
+            </header>
+            <div class="brama-card__body">
+                <?php if ($check['at'] === null): ?>
+                    <span class="brama-big">Never</span>
+                    <span class="brama-sub"><?= $escaper->escapeHtml(__('Runs after the rules change')) ?></span>
+                <?php else: ?>
+                    <span class="brama-big"><?= $escaper->escapeHtml($time->relative($check['at'])) ?></span>
+                    <span class="brama-sub"><?= /* @noEscape */ $when($check['at']) ?></span>
+                <?php endif; ?>
+            </div>
+            <dl class="brama-card__foot">
+                <dt><?= $escaper->escapeHtml(__('Result')) ?></dt>
+                <dd class="brama-card__note"><?= $escaper->escapeHtml($check['message'] ?? '—') ?></dd>
+            </dl>
+        </section>
+    </div>
+
+    <section class="brama-panel">
+        <header class="brama-panel__head">
+            <h3 class="brama-panel__title"><?= $escaper->escapeHtml(__('Last %1 events', \Brama\Ship\RecentEvents::COUNT)) ?></h3>
+            <span class="brama-sub"><?= $escaper->escapeHtml(__('Requests Brama blocked, or would block in detect mode. Newest first.')) ?></span>
+        </header>
+        <?php if ($events === []): ?>
+            <p class="brama-empty"><?= $escaper->escapeHtml(__('No events yet. Blocked requests show up here.')) ?></p>
+        <?php else: ?>
+            <div class="brama-table-wrap">
+                <table class="brama-table">
+                    <thead>
+                    <tr>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Time')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Outcome')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Reason')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('IP')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Request')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('User agent')) ?></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach ($events as $event): ?>
+                        <?php
+                        $at = Status::eventTime($event);
+                        $detect = Status::field($event, 'security_mode') === 'detect';
+                        $url = Status::field($event, 'url');
+                        $agent = Status::field($event, 'user_agent');
+                        ?>
+                        <tr data-brama-event="<?= $escaper->escapeHtmlAttr(Status::field($event, 'id')) ?>">
+                            <td class="brama-nowrap"><?php if ($at !== null): ?><?= /* @noEscape */ $when($at) ?><span class="brama-sub brama-block"><?= $escaper->escapeHtml($time->relative($at)) ?></span><?php endif; ?></td>
+                            <td class="brama-nowrap"><span class="brama-pill brama-tone-<?= $detect ? 'warn' : 'danger' ?>"><?= $escaper->escapeHtml($detect ? __('Would block') : __('Blocked')) ?></span>
+                                <span class="brama-sub brama-mono"><?= $escaper->escapeHtml(Status::field($event, 'status')) ?></span></td>
+                            <td><?= $escaper->escapeHtml(Status::field($event, 'reason')) ?></td>
+                            <td class="brama-mono brama-nowrap"><?= $escaper->escapeHtml(Status::field($event, 'ip')) ?></td>
+                            <td class="brama-mono"><span class="brama-method"><?= $escaper->escapeHtml(Status::field($event, 'method')) ?></span>
+                                <span class="brama-truncate" title="<?= $escaper->escapeHtmlAttr($url) ?>"><?= $escaper->escapeHtml($url) ?></span></td>
+                            <td><span class="brama-truncate brama-sub" title="<?= $escaper->escapeHtmlAttr($agent) ?>"><?= $escaper->escapeHtml($agent) ?></span></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <section class="brama-panel">
+        <header class="brama-panel__head">
+            <h3 class="brama-panel__title"><?= $escaper->escapeHtml(__('This installation')) ?></h3>
+        </header>
+        <dl class="brama-details">
+            <div><dt><?= $escaper->escapeHtml(__('Site key')) ?></dt><dd data-brama="site-key" class="brama-mono"><?= $escaper->escapeHtml($block->siteKey()) ?></dd></div>
+            <div><dt><?= $escaper->escapeHtml(__('Agent ID')) ?></dt><dd class="brama-mono"><?= $escaper->escapeHtml($block->agentId()) ?></dd></div>
+            <div><dt><?= $escaper->escapeHtml(__('Server')) ?></dt><dd class="brama-mono"><?= $escaper->escapeHtml($block->host()) ?></dd></div>
+            <div><dt><?= $escaper->escapeHtml(__('Counter store')) ?></dt><dd><?= $escaper->escapeHtml($block->store()) ?></dd></div>
+            <div><dt><?= $escaper->escapeHtml(__('Times shown in')) ?></dt><dd data-brama="timezone"><?= $escaper->escapeHtml($time->zone()) ?>
+                <span class="brama-sub brama-block"><?= $escaper->escapeHtml(__('Stores › Configuration › General › Locale Options')) ?></span></dd></div>
+        </dl>
+        <h4 class="brama-files__title"><?= $escaper->escapeHtml(__('Files on the server')) ?></h4>
+        <dl class="brama-files">
+            <?php foreach ($block->files() as $file): ?>
+                <div class="brama-files__row">
+                    <dt><?= $escaper->escapeHtml($file['label']) ?></dt>
+                    <dd data-brama="path-<?= $escaper->escapeHtmlAttr($file['key']) ?>">
+                        <code class="brama-files__path"><?= $escaper->escapeHtml($file['path']) ?></code>
+                        <span class="brama-files__note<?= $file['warn'] ? ' brama-text-warn' : '' ?>"><?= $escaper->escapeHtml($file['note']) ?></span>
+                    </dd>
+                </div>
+            <?php endforeach ?>
+        </dl>
+        <p class="brama-sub brama-footnote"><?= $escaper->escapeHtml(__('The policy is set in Brama Cloud. This page only shows what this shop runs.')) ?></p>
+    </section>
+</div>

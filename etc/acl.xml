@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!-- The admin page (H7.5): viewing it, and turning the kill switch on or off, are granted apart,
+     so that support staff can look without turning protection off. -->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="Magento_Backend::stores">
+                    <resource id="Brama_Waf::status" title="Brama: view the agent's state" sortOrder="100">
+                        <resource id="Brama_Waf::kill_switch" title="Brama: turn the kill switch on or off" sortOrder="10"/>
+                    </resource>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>

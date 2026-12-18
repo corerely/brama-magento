@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!-- Stores › Brama › Status. -->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="Brama_Waf::brama" title="Brama" translate="title" module="Brama_Waf" sortOrder="100"
+             parent="Magento_Backend::stores" resource="Brama_Waf::status"/>
+        <add id="Brama_Waf::status" title="Status" translate="title" module="Brama_Waf" sortOrder="10"
+             parent="Brama_Waf::brama" action="brama/status/index" resource="Brama_Waf::status"/>
+    </menu>
+</config>

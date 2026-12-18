@@ -1,0 +1,573 @@
+/* Stores › Brama › Status (status.phtml). Scoped to .brama-status, so nothing else in the admin changes. */
+
+.brama-status {
+    --brama-fg: #1f2328;
+    --brama-text: #3f3f46;
+    --brama-muted: #6b7280;
+    --brama-line: rgba(0, 0, 0, 0.07);
+    --brama-ring: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.03);
+    --brama-radius: 12px;
+    --brama-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --brama-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    color: var(--brama-fg);
+    font-size: 14px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    max-width: 1400px;
+}
+
+.brama-status *,
+.brama-status *::before,
+.brama-status *::after {
+    box-sizing: border-box;
+}
+
+.brama-status h2,
+.brama-status h4,
+.brama-status h3,
+.brama-status p,
+.brama-status dl,
+.brama-status dd,
+.brama-status ul {
+    margin: 0;
+}
+
+/* Tones: one foreground, background and ring per state. */
+.brama-status .brama-tone-ok { --tone: #15803d; --tone-bg: #f0fdf4; --tone-ring: rgba(21, 128, 61, 0.2); }
+.brama-status .brama-tone-info { --tone: #1d4ed8; --tone-bg: #eff6ff; --tone-ring: rgba(29, 78, 216, 0.2); }
+.brama-status .brama-tone-warn { --tone: #b45309; --tone-bg: #fffbeb; --tone-ring: rgba(180, 83, 9, 0.22); }
+.brama-status .brama-tone-danger { --tone: #b91c1c; --tone-bg: #fef2f2; --tone-ring: rgba(185, 28, 28, 0.2); }
+.brama-status .brama-tone-idle { --tone: #52525b; --tone-bg: #f4f4f5; --tone-ring: rgba(82, 82, 91, 0.18); }
+
+.brama-icon {
+    width: 1em;
+    height: 1em;
+    flex: none;
+}
+
+/* The banner: the state, in one word, and the kill switch beside it. */
+.brama-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 24px 40px;
+    padding: 24px;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    background: var(--tone-bg);
+    box-shadow: 0 0 0 1px var(--tone-ring);
+}
+
+.brama-hero__main {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+    flex: 1 1 420px;
+    min-width: 0;
+}
+
+.brama-hero__badge {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    flex: none;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--tone);
+    font-size: 24px;
+    box-shadow: 0 0 0 1px var(--tone-ring), 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.brama-hero__title {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--brama-fg);
+}
+
+.brama-hero__text {
+    margin-top: 4px;
+    color: var(--brama-text);
+    max-width: 62ch;
+    text-wrap: pretty;
+}
+
+.brama-hero .brama-inline {
+    margin-top: 14px;
+}
+
+.brama-hero__aside {
+    flex: 0 1 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-left: 24px;
+    border-left: 1px solid var(--tone-ring);
+}
+
+.brama-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 0;
+    font-size: 13px;
+}
+
+.brama-inline dt {
+    color: var(--brama-muted);
+    font-weight: 400;
+}
+
+.brama-inline dt::after {
+    content: ":";
+}
+
+.brama-inline dd {
+    margin: 0 18px 0 6px;
+    font-weight: 600;
+    color: var(--brama-fg);
+}
+
+.brama-kill {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.brama-hint {
+    font-size: 12px;
+    color: var(--brama-muted);
+    text-wrap: pretty;
+}
+
+/* Buttons: Magento styles every <button>, hence the doubled class. */
+.brama-status .brama-button.brama-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    transition: transform 160ms var(--brama-ease-out), background-color 150ms ease, box-shadow 150ms ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.brama-status .brama-button.brama-button:active {
+    transform: scale(0.97);
+}
+
+.brama-status .brama-button.brama-button:focus-visible {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 2px;
+}
+
+.brama-status .brama-button--danger.brama-button--danger {
+    background: #fff;
+    color: #b91c1c;
+    border-color: rgba(185, 28, 28, 0.35);
+}
+
+.brama-status .brama-button--primary.brama-button--primary {
+    background: #15803d;
+    color: #fff;
+}
+
+@media (hover: hover) {
+    .brama-status .brama-button--danger.brama-button--danger:hover {
+        background: #fef2f2;
+    }
+
+    .brama-status .brama-button--primary.brama-button--primary:hover {
+        background: #166534;
+    }
+
+    .brama-table tbody tr:hover td {
+        background: #fafafa;
+    }
+}
+
+/* Problems: what needs a look, before anything else. */
+.brama-problems {
+    margin-top: 16px;
+    padding: 16px 20px;
+    border: 1px solid transparent;
+    border-radius: var(--brama-radius);
+    background: #fffbeb;
+    box-shadow: 0 0 0 1px rgba(180, 83, 9, 0.22);
+}
+
+.brama-problems__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #b45309;
+}
+
+.brama-problems ul {
+    margin-top: 8px;
+    padding-left: 26px;
+    color: var(--brama-text);
+}
+
+.brama-problems li + li {
+    margin-top: 6px;
+}
+
+/* Cards: sync, ship, policy and self-check. */
+.brama-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+}
+
+/* Two by two rather than three and an orphan. */
+@media (max-width: 1279px) {
+    .brama-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 639px) {
+    .brama-cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.brama-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 20px;
+    border: 1px solid transparent;
+    border-radius: var(--brama-radius);
+    background: #fff;
+    box-shadow: var(--brama-ring);
+}
+
+.brama-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.brama-card__title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--brama-muted);
+}
+
+.brama-card__about {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.brama-card__head {
+    align-items: flex-start;
+}
+
+.brama-card__body {
+    flex: 1;
+}
+
+.brama-card__note {
+    font-size: 13px;
+    color: var(--brama-text);
+}
+
+.brama-card__foot {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--brama-line);
+    font-size: 13px;
+}
+
+.brama-card__foot dt {
+    color: var(--brama-muted);
+}
+
+.brama-card__foot dd {
+    font-weight: 600;
+}
+
+.brama-big {
+    display: block;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+}
+
+.brama-sub {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--brama-muted);
+}
+
+.brama-block {
+    display: block;
+}
+
+.brama-error {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #991b1b;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.brama-text-warn { color: #b45309; }
+.brama-text-idle { color: var(--brama-muted); }
+
+.brama-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--tone-bg);
+    color: var(--tone);
+    box-shadow: inset 0 0 0 1px var(--tone-ring);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
+}
+
+.brama-pill::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* Panels: the events and the installation. */
+.brama-panel {
+    margin-top: 16px;
+    border: 1px solid transparent;
+    border-radius: var(--brama-radius);
+    background: #fff;
+    box-shadow: var(--brama-ring);
+    overflow: hidden;
+}
+
+.brama-panel__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--brama-line);
+}
+
+.brama-panel__title {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.brama-empty {
+    padding: 32px 20px;
+    text-align: center;
+    color: var(--brama-muted);
+}
+
+.brama-table-wrap {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+
+.brama-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.brama-table th {
+    padding: 10px 16px;
+    background: #fafafa;
+    border-bottom: 1px solid var(--brama-line);
+    color: var(--brama-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.brama-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--brama-line);
+    vertical-align: top;
+    transition: background-color 120ms ease;
+}
+
+.brama-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.brama-table .brama-pill + .brama-sub {
+    margin-left: 6px;
+}
+
+.brama-mono {
+    font-family: var(--brama-mono);
+    font-size: 12.5px;
+}
+
+.brama-nowrap {
+    white-space: nowrap;
+}
+
+.brama-method {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: #f4f4f5;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    vertical-align: 1px;
+}
+
+.brama-truncate {
+    display: inline-block;
+    max-width: 360px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+}
+
+.brama-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px 24px;
+    padding: 18px 20px;
+}
+
+.brama-details dt {
+    color: var(--brama-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.brama-details dd {
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+}
+
+/* The engine's files: one row per path, the path in full so that it can be copied. */
+.brama-files__title {
+    margin: 0;
+    padding: 14px 20px 6px;
+    border-top: 1px solid var(--brama-line);
+    color: var(--brama-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.brama-files {
+    margin: 0 0 16px;
+    padding: 0 20px;
+}
+
+.brama-files__row {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 4px 16px;
+    padding: 10px 0;
+}
+
+.brama-files__row + .brama-files__row {
+    border-top: 1px solid var(--brama-line);
+}
+
+.brama-files dt {
+    font-weight: 600;
+}
+
+.brama-files dd {
+    margin: 0;
+    min-width: 0;
+}
+
+.brama-files__path {
+    display: block;
+    padding: 0;
+    background: none;
+    font-family: var(--brama-mono);
+    font-size: 12.5px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.brama-files__note {
+    display: block;
+    margin-top: 2px;
+    color: var(--brama-muted);
+    font-size: 12px;
+}
+
+.brama-files__note.brama-text-warn {
+    color: #b45309;
+}
+
+@media (max-width: 639px) {
+    .brama-files__row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.brama-footnote {
+    padding: 0 20px 18px;
+}
+
+.brama-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (max-width: 767px) {
+    .brama-hero__aside {
+        padding-left: 0;
+        padding-top: 16px;
+        border-left: 0;
+        border-top: 1px solid var(--tone-ring);
+    }
+}

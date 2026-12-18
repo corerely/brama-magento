@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="Brama_Waf::css/status.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="Brama\Waf\Block\Adminhtml\Status" name="brama.status" template="Brama_Waf::status.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

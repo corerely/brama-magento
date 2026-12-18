@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<!-- Console commands only: nothing here runs on a storefront, API or GraphQL request. -->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="brama_connect" xsi:type="object">Brama\Waf\Console\ConnectCommand</item>
+                <item name="brama_config" xsi:type="object">Brama\Waf\Console\ConfigCommand</item>
+                <item name="brama_status" xsi:type="object">Brama\Waf\Console\StatusCommand</item>
+                <item name="brama_unban" xsi:type="object">Brama\Waf\Console\UnbanCommand</item>
+                <item name="brama_disable" xsi:type="object">Brama\Waf\Console\DisableCommand</item>
+                <item name="brama_enable" xsi:type="object">Brama\Waf\Console\EnableCommand</item>
+                <item name="brama_prepend" xsi:type="object">Brama\Waf\Console\PrependCommand</item>
+            </argument>
+        </arguments>
+    </type>
+</config>
