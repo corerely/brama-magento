@@ -5,7 +5,7 @@
     "license": "AGPL-3.0-only",
     "require": {
         "php": ">=8.1",
-        "corerely/brama-agent": "~0.2.0",
+        "corerely/brama-agent": "~0.3.0",
         "magento/framework": ">=103.0.4",
         "magento/module-backend": "*"
     },
