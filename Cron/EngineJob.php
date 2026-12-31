@@ -9,10 +9,11 @@ use Brama\Waf\Model\RootGuard;
 use Psr\Log\LoggerInterface;
 
 /**
- * A cron job of the brama group (etc/crontab.xml) that runs sync or ship once, as `brama sync` and
- * `brama ship` do from a crontab line. Refused as root, like every brama:* command. A refusal or
- * a failed run is thrown, so that Magento marks the job as failed in cron_schedule and logs why
- * in var/log/cron.log; what the engine says on a run that did not fail goes to Magento's log.
+ * A cron job of the brama group (etc/crontab.xml) that runs sync, ship or the crawler check once,
+ * as `brama sync`, `brama ship` and `brama crawlers` do from a crontab line. Refused as root, like
+ * every brama:* command. A refusal or a failed run is thrown, so that Magento marks the job as
+ * failed in cron_schedule and logs why in var/log/cron.log; what the engine says on a run that did
+ * not fail goes to Magento's log.
  */
 abstract class EngineJob
 {
@@ -49,7 +50,7 @@ abstract class EngineJob
         }
     }
 
-    /** "Brama sync" or "Brama ship", for the log. */
+    /** "Brama sync", "Brama ship" or "Brama crawlers", for the log. */
     abstract protected function name(): string;
 
     /**

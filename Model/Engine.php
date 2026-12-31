@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Brama\Waf\Model;
 
 use Brama\CounterStores;
+use Brama\CrawlerCheck\CrawlerCheck;
 use Brama\Paths;
 use Brama\SelfCheck\SelfCheck;
 use Brama\Ship\RecentEvents;
@@ -51,6 +52,12 @@ class Engine
         $paths = $this->paths();
 
         return (new Ship($paths, $this->settings->loader(), CounterStores::errors($paths), $stderr, platform: $this->platform->report(...)))->run($now);
+    }
+
+    /** @param resource $stderr */
+    public function crawlers(int $now, $stderr): int
+    {
+        return (new CrawlerCheck($this->paths(), stderr: $stderr))->run($now);
     }
 
     /** @param resource $stderr */

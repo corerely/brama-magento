@@ -9,12 +9,13 @@ use Brama\Waf\Model\Engine;
 use Brama\Waf\Model\EnvSettings;
 use Brama\Waf\Model\KillSwitch;
 use Brama\Waf\Model\LocalTime;
+use Brama\Waf\Model\StatusDetails;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
 
 /**
  * The admin page (H7.5): what brama:status reports, read from the data directory, when cron runs
- * sync and ship next, the last events, and, for a user allowed Brama_Waf::kill_switch, the kill
+ * sync, ship and crawler checks next, the last events, and, for a user allowed Brama_Waf::kill_switch, the kill
  * switch and the full status as JSON. Times are in the shop's timezone. It sets no policy:
  * policy is set only in Brama Cloud.
  */
@@ -106,9 +107,9 @@ class Status extends Template
     }
 
     /**
-     * The last sync or ship, how it went, and when Magento's cron runs it next.
+     * The last cron job, how it went, and when Magento's cron runs it next.
      *
-     * @param 'sync'|'ship' $name
+     * @param 'sync'|'ship'|'crawlers' $name
      * @return array{last: int|null, result: string|null, tone: string, error: string|null, failing_since: int|null, next: int|null, stalled_since: int|null, schedule_known: bool, waiting: int}
      */
     public function job(string $name): array
@@ -117,7 +118,7 @@ class Status extends Template
     }
 
     /**
-     * @param 'sync'|'ship' $name
+     * @param 'sync'|'ship'|'crawlers' $name
      * @return array{last: int|null, result: string|null, tone: string, error: string|null, failing_since: int|null, next: int|null, stalled_since: int|null, schedule_known: bool, waiting: int}
      */
     private function readJob(string $name): array
@@ -125,7 +126,8 @@ class Status extends Template
         $run = $this->run($name) ?? [];
         $result = \is_string($run['result'] ?? null) ? $run['result'] : null;
         $plan = $this->cron->plan("brama_{$name}", $this->time()->now());
-        $last = \is_int($run['last_attempt'] ?? null) ? $run['last_attempt'] : null;
+        $timestamp = $run[$name === 'crawlers' ? 'time' : 'last_attempt'] ?? null;
+        $last = \is_int($timestamp) ? $timestamp : null;
         // As brama:status counts a run late (Status::STALE_SECONDS).
         $stale = $last !== null && $last < $this->time()->now() - \Brama\Status\Status::STALE_SECONDS;
 
@@ -133,7 +135,7 @@ class Status extends Template
             'last' => $last,
             'result' => $stale && $result !== 'failed' ? 'stale' : $result,
             'tone' => match ($stale && $result !== 'failed' ? 'stale' : $result) {
-                'applied', 'sent' => 'ok',
+                'applied', 'sent', 'checked' => 'ok',
                 'stale' => 'warn',
                 'no_bundle' => 'warn',
                 'failed' => 'danger',
@@ -166,13 +168,14 @@ class Status extends Template
         };
     }
 
-    /** A sync or ship result as the page shows it. */
+    /** A cron job result as the page shows it. */
     public static function resultLabel(?string $result): string
     {
         return match ($result) {
             'applied' => 'Up to date',
             'no_bundle' => 'No policy yet',
             'sent' => 'Sent',
+            'checked' => 'Completed',
             'stale' => 'Stale',
             'failed' => 'Failing',
             null => 'Never',
@@ -232,10 +235,33 @@ class Status extends Template
         ];
     }
 
-    /** The counter store the engine uses: redis, apcu or file. */
-    public function store(): string
+    /** @return array{checked: ?int, verified: ?int, unanswered: ?int, pending: ?int} */
+    public function crawlerCounts(): array
     {
-        return self::text($this->status()['store']['driver'] ?? null);
+        $run = $this->run('crawlers');
+        $count = static fn (string $key): ?int => \is_int($run[$key] ?? null) ? $run[$key] : null;
+
+        return [
+            'checked' => $count('checked'),
+            'verified' => $count('verified'),
+            'unanswered' => $count('unanswered'),
+            'pending' => StatusDetails::pending($this->engine->paths()),
+        ];
+    }
+
+    /** @return array{driver: string, down: bool, server: ?string, database: ?int} */
+    public function storage(): array
+    {
+        $driver = self::text($this->status()['store']['driver'] ?? null);
+        $version = $this->status()['rules']['version'] ?? null;
+        $redis = $driver === 'redis' && \is_string($version)
+            ? StatusDetails::redis($this->engine->paths(), $version)
+            : ['server' => null, 'database' => null];
+
+        return [
+            'driver' => $driver,
+            'down' => ($this->status()['store']['redis_down'] ?? false) === true,
+        ] + $redis;
     }
 
     /**
@@ -321,10 +347,10 @@ class Status extends Template
         if (!$this->isConnected()) {
             return $problems;
         }
-        $stalled = array_filter([$this->job('sync')['stalled_since'], $this->job('ship')['stalled_since']]);
+        $stalled = array_filter([$this->job('sync')['stalled_since'], $this->job('ship')['stalled_since'], $this->job('crawlers')['stalled_since']]);
         if ($stalled !== []) {
             array_unshift($problems, (string) __(
-                "Magento's cron has not run Brama's jobs since %1. Sync and ship run only from cron: check that the crontab runs bin/magento cron:run (bin/magento cron:install).",
+                "At least one Brama cron job has been overdue since %1. Check that the crontab runs bin/magento cron:run (bin/magento cron:install).",
                 $this->time()->date(min($stalled)),
             ));
         }
@@ -378,8 +404,8 @@ class Status extends Template
     }
 
     /**
-     * @param 'sync'|'ship' $name
-     * @return array<string, mixed>|null sync.json or ship.json
+     * @param 'sync'|'ship'|'crawlers' $name
+     * @return array<string, mixed>|null the job’s latest report
      */
     private function run(string $name): ?array
     {

@@ -234,7 +234,7 @@
     margin-top: 6px;
 }
 
-/* Cards: sync, ship, policy and self-check. */
+/* Four summaries above the two detailed cards. */
 .brama-cards {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -242,10 +242,56 @@
     margin-top: 16px;
 }
 
-/* Two by two rather than three and an orphan. */
+.brama-card--wide {
+    grid-column: span 2;
+    overflow-wrap: anywhere;
+    container-type: inline-size;
+}
+
+.brama-card--wide .brama-card__head {
+    flex-wrap: wrap;
+    row-gap: 6px;
+}
+
+.brama-card--wide .brama-card__title {
+    flex: 1 1 180px;
+}
+
+.brama-counts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.brama-counts > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+}
+
+.brama-counts > div:last-child {
+    border-inline-start: 1px solid var(--brama-line);
+    padding-inline-start: 14px;
+}
+
+@container (max-width: 390px) {
+    .brama-counts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .brama-counts > div:last-child {
+        border: 0;
+        padding: 0;
+    }
+}
+
 @media (max-width: 1279px) {
     .brama-cards {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .brama-card--wide {
+        grid-column: auto;
     }
 }
 

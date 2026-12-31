@@ -18,6 +18,10 @@ $health = $block->health();
 $connected = $block->isConnected();
 $sync = $block->job('sync');
 $ship = $block->job('ship');
+$crawlers = $block->job('crawlers');
+$nextCheck = $block->next($crawlers);
+$counts = $block->crawlerCounts();
+$storage = $block->storage();
 $bundle = $block->bundle();
 $check = $block->selfCheck();
 $problems = $block->problems();
@@ -183,6 +187,91 @@ $heroIcon = match ($health['tone']) {
                 <dd class="brama-card__note"><?= $escaper->escapeHtml($check['message'] ?? '—') ?></dd>
             </dl>
         </section>
+
+        <section class="brama-card brama-card--wide" data-brama-job="crawlers">
+            <header class="brama-card__head">
+                <h3 class="brama-card__title"><?= $escaper->escapeHtml(__('Crawler checks')) ?>
+                    <span class="brama-card__about"><?= $escaper->escapeHtml(__('Verifies IP addresses and hostnames every minute')) ?></span>
+                </h3>
+                <span class="brama-pill brama-tone-<?= $escaper->escapeHtmlAttr($crawlers['tone']) ?>" data-brama-result="crawlers"><?= $escaper->escapeHtml(Status::resultLabel($crawlers['result'])) ?></span>
+            </header>
+            <dl class="brama-card__body brama-counts">
+                <?php foreach (['checked' => __('Checked'), 'verified' => __('Verified'), 'unanswered' => __('Unanswered'), 'pending' => __('Pending now')] as $key => $label): ?>
+                    <div>
+                        <dt class="brama-sub"><?= $escaper->escapeHtml($label) ?><?php if ($key !== 'pending'): ?><span class="brama-sr"> <?= $escaper->escapeHtml(__('on last run')) ?></span><?php endif; ?></dt>
+                        <dd data-brama="crawlers-<?= $escaper->escapeHtmlAttr($key) ?>" class="brama-big"><?= $escaper->escapeHtml($counts[$key] ?? '—') ?></dd>
+                    </div>
+                <?php endforeach; ?>
+            </dl>
+            <?php if ($crawlers['result'] === 'failed' && $crawlers['error'] !== null): ?>
+                <p class="brama-error"><?= $escaper->escapeHtml($crawlers['error']) ?></p>
+            <?php endif; ?>
+            <dl class="brama-card__foot">
+                <dt><?= $escaper->escapeHtml(__('Last run')) ?></dt>
+                <dd data-brama="last-crawlers">
+                    <?php if ($crawlers['last'] === null): ?>
+                        <?= $escaper->escapeHtml(__('Never')) ?>
+                    <?php else: ?>
+                        <?= $escaper->escapeHtml($time->relative($crawlers['last'])) ?> <span class="brama-sub">· <?= /* @noEscape */ $when($crawlers['last']) ?></span>
+                    <?php endif; ?>
+                </dd>
+                <dt><?= $escaper->escapeHtml(__('Next')) ?></dt>
+                <dd data-brama="next-crawlers" class="brama-text-<?= $escaper->escapeHtmlAttr($nextCheck['tone']) ?>">
+                    <?= $escaper->escapeHtml($nextCheck['text']) ?><?php if ($nextCheck['at'] !== null): ?> <span class="brama-sub">· <?= /* @noEscape */ $when($nextCheck['at'], false) ?></span><?php endif; ?>
+                </dd>
+            </dl>
+        </section>
+
+        <section class="brama-card brama-card--wide" data-brama-section="storage">
+            <header class="brama-card__head">
+                <h3 class="brama-card__title"><?= $escaper->escapeHtml(__('Storage')) ?>
+                    <span class="brama-card__about"><?= $escaper->escapeHtml(__('Counters and bans')) ?></span>
+                </h3>
+                <?php if ($storage['down']): ?>
+                    <span class="brama-pill brama-tone-danger"><?= $escaper->escapeHtml(__('Redis unavailable')) ?></span>
+                <?php endif; ?>
+            </header>
+            <div class="brama-card__body">
+                <dl>
+                    <dt class="brama-sr"><?= $escaper->escapeHtml(__('Counter store')) ?></dt>
+                    <dd data-brama="counter-store" class="brama-big"><?= $escaper->escapeHtml(match ($storage['driver']) {
+                        'redis' => 'Redis',
+                        'apcu' => 'APCu',
+                        'file' => __('Files'),
+                        default => __('No rules loaded'),
+                    }) ?></dd>
+                </dl>
+                <?php if ($storage['driver'] === 'redis'): ?>
+                    <dl class="brama-inline">
+                        <dt><?= $escaper->escapeHtml(__('Server')) ?></dt>
+                        <dd data-brama="redis-server" class="brama-mono"><?= $escaper->escapeHtml($storage['server'] ?? '—') ?></dd>
+                        <dt><?= $escaper->escapeHtml(__('Database')) ?></dt>
+                        <dd data-brama="redis-database"><?= $escaper->escapeHtml($storage['database'] ?? '—') ?></dd>
+                    </dl>
+                <?php elseif ($storage['driver'] === 'file'): ?>
+                    <span class="brama-sub"><?= $escaper->escapeHtml(__('Stored in the Brama data directory')) ?></span>
+                <?php elseif ($storage['driver'] === 'apcu'): ?>
+                    <span class="brama-sub"><?= $escaper->escapeHtml(__('Stored in PHP shared memory')) ?></span>
+                <?php endif; ?>
+            </div>
+            <?php if ($storage['down']): ?>
+                <p class="brama-error"><?= $escaper->escapeHtml(__('Limits and bans are paused. Only crawler results fall back to files.')) ?></p>
+            <?php endif; ?>
+            <dl class="brama-card__foot">
+                <?php if ($storage['driver'] === 'redis'): ?>
+                    <dt><?= $escaper->escapeHtml(__('Connection')) ?></dt>
+                    <dd data-brama="redis-health"><?= $escaper->escapeHtml($storage['down']
+                        ? __('Failed in the last %1 seconds', \Brama\RedisStore::DOWN_SECONDS)
+                        : __('No failure reported in the last %1 seconds', \Brama\RedisStore::DOWN_SECONDS)) ?></dd>
+                <?php endif; ?>
+                <dt><?= $escaper->escapeHtml(__('Crawler cache')) ?></dt>
+                <dd data-brama="crawler-cache"><?= $escaper->escapeHtml(match ($storage['driver']) {
+                    'redis' => $storage['down'] ? __('Files during Redis outage') : __('Redis with file fallback'),
+                    'file', 'apcu' => __('Files'),
+                    default => '—',
+                }) ?></dd>
+            </dl>
+        </section>
     </div>
 
     <section class="brama-panel">
@@ -238,7 +327,6 @@ $heroIcon = match ($health['tone']) {
             <div><dt><?= $escaper->escapeHtml(__('Site key')) ?></dt><dd data-brama="site-key" class="brama-mono"><?= $escaper->escapeHtml($block->siteKey()) ?></dd></div>
             <div><dt><?= $escaper->escapeHtml(__('Agent ID')) ?></dt><dd class="brama-mono"><?= $escaper->escapeHtml($block->agentId()) ?></dd></div>
             <div><dt><?= $escaper->escapeHtml(__('Server')) ?></dt><dd class="brama-mono"><?= $escaper->escapeHtml($block->host()) ?></dd></div>
-            <div><dt><?= $escaper->escapeHtml(__('Counter store')) ?></dt><dd><?= $escaper->escapeHtml($block->store()) ?></dd></div>
             <div><dt><?= $escaper->escapeHtml(__('Times shown in')) ?></dt><dd data-brama="timezone"><?= $escaper->escapeHtml($time->zone()) ?>
                 <span class="brama-sub brama-block"><?= $escaper->escapeHtml(__('Stores › Configuration › General › Locale Options')) ?></span></dd></div>
         </dl>

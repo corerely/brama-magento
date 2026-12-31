@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!-- The brama group runs in a process of its own, so that Magento's slow jobs (indexers, emails)
-     never hold back sync and ship, and theirs never wait on Brama Cloud. A run more than two
+     never hold back Brama's jobs, and theirs never wait on Brama Cloud or DNS. A run more than two
      minutes late is marked missed rather than run: the next minute's run does the same work. -->
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/cron_groups.xsd">
     <group id="brama">
